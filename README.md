@@ -2,7 +2,7 @@
 
 A credit risk assessment platform built for financial institutions. ApexScore combines behavioral analytics, traditional financial data, and intelligent recommendations to evaluate loan applicants in real-time.
 
-![ApexScore](https://img.shields.io/badge/Status-Production-green) ![React](https://img.shields.io/badge/React-18.3-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-teal)
+![ApexScore](https://img.shields.io/badge/Status-Prototype-blue) ![React](https://img.shields.io/badge/React-18.3-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-teal)
 
 ---
 
