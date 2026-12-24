@@ -11,6 +11,21 @@ interface SearchHistoryItem {
   searched_at: string;
 }
 
+type RGB = [number, number, number];
+
+const STATUS_COLORS: Record<string, RGB> = {
+  "Paid On Time": [34, 197, 94],
+  "Paid Early": [34, 197, 94],
+  "Paid Late": [234, 179, 8],
+  Active: [59, 130, 246],
+  Restructured: [234, 179, 8],
+  Defaulted: [239, 68, 68],
+};
+
+// The PDF's built-in font has no naira sign, so write the currency code instead.
+const money = (symbol: string, amount?: number | null) =>
+  typeof amount === "number" ? `${symbol === "₦" ? "NGN " : symbol}${amount.toLocaleString()}` : "N/A";
+
 export const exportApplicantToPDF = (items: SearchHistoryItem[]) => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -59,10 +74,11 @@ export const exportApplicantToPDF = (items: SearchHistoryItem[]) => {
     doc.setFont("helvetica", "bold");
     doc.setTextColor(100, 100, 100);
     doc.text(`${label}:`, margin + indent, yPos);
-    
+    // Measure while the font is still bold, or the value prints over the label.
+    const labelWidth = doc.getTextWidth(`${label}:  `);
+
     doc.setFont("helvetica", "normal");
     doc.setTextColor(40, 40, 40);
-    const labelWidth = doc.getTextWidth(`${label}: `);
     doc.text(value, margin + indent + labelWidth, yPos);
     yPos += 6;
   };
@@ -194,7 +210,7 @@ export const exportApplicantToPDF = (items: SearchHistoryItem[]) => {
     checkPageBreak(30);
     addTitle("Financial Summary");
     addField("Currency", a.tfd.currency);
-    addField("Outstanding Debt", `${a.tfd.currency_symbol}${a.tfd.outstanding_debt.toLocaleString()}`);
+    addField("Outstanding Debt", money(a.tfd.currency_symbol, a.tfd.outstanding_debt));
     addField("Total Loans", `${a.tfd.loan_history.length}`);
     yPos += 5;
 
@@ -208,22 +224,17 @@ export const exportApplicantToPDF = (items: SearchHistoryItem[]) => {
         addSubtitle(`Loan ${idx + 1}: ${loan.institution}`);
         addField("Loan ID", loan.loan_id, 5);
         addField("Purpose", loan.purpose, 5);
-        addField("Amount", `${loan.currency_symbol}${loan.amount.toLocaleString()}`, 5);
+        addField("Amount", money(loan.currency_symbol, loan.amount), 5);
         addField("Disbursement Date", new Date(loan.disbursement_date).toLocaleDateString(), 5);
         addField("Due Date", new Date(loan.due_date).toLocaleDateString(), 5);
         
-        const statusColor: [number, number, number] = loan.status === "Paid" 
-          ? [34, 197, 94] 
-          : loan.status === "Active" 
-            ? [59, 130, 246] 
-            : [239, 68, 68];
-        addBadge("Status", loan.status, statusColor);
+        addBadge("Status", loan.status, STATUS_COLORS[loan.status] ?? [100, 100, 100]);
         
         if (loan.days_overdue !== null && loan.days_overdue > 0) {
           addField("Days Overdue", `${loan.days_overdue} days`, 5);
         }
         if (loan.repayment_amount !== null) {
-          addField("Repayment Amount", `${loan.currency_symbol}${loan.repayment_amount.toLocaleString()}`, 5);
+          addField("Repayment Amount", money(loan.currency_symbol, loan.repayment_amount), 5);
         }
         yPos += 3;
       });
@@ -239,7 +250,7 @@ export const exportApplicantToPDF = (items: SearchHistoryItem[]) => {
     doc.setFont("helvetica", "normal");
     doc.setTextColor(60, 60, 60);
     
-    const recLines = doc.splitTextToSize(`Decision: ${a.action_recommendation.decision}\nRecommended: ${a.action_recommendation.recommended_loan_amount?.toLocaleString() || 'N/A'}\nMax: ${a.action_recommendation.max_loan_amount?.toLocaleString() || 'N/A'}\nRate: ${a.action_recommendation.interest_rate_range || 'N/A'}\nPeriod: ${a.action_recommendation.repayment_period || 'N/A'}`, pageWidth - margin * 2 - 10);
+    const recLines = doc.splitTextToSize(`Decision: ${a.action_recommendation.decision}\nRecommended: ${money(a.tfd.currency_symbol, a.action_recommendation.recommended_loan_amount)}\nMax: ${money(a.tfd.currency_symbol, a.action_recommendation.max_loan_amount)}\nRate: ${a.action_recommendation.interest_rate_range || 'N/A'}\nPeriod: ${a.action_recommendation.repayment_period || 'N/A'}`, pageWidth - margin * 2 - 10);
     recLines.forEach((line: string) => {
       checkPageBreak(8);
       doc.text(line, margin + 5, yPos);
@@ -250,7 +261,7 @@ export const exportApplicantToPDF = (items: SearchHistoryItem[]) => {
     const footerY = pageHeight - 15;
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
-    doc.text("This report is confidential and intended for authorized use only.", margin, footerY);
+    doc.text("Sample report from the ApexScore prototype. This applicant is made up.", margin, footerY);
     doc.text(`Searched: ${new Date(item.searched_at).toLocaleString()}`, pageWidth - margin - 60, footerY);
   });
 
