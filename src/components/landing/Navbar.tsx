@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import TryDemoButton from "@/components/demo/TryDemoButton";
 import { Shield } from "lucide-react";
 
 const Navbar = () => {
@@ -33,11 +34,7 @@ const Navbar = () => {
               Sign In
             </Button>
           </Link>
-          <Link to="/auth?mode=signup">
-            <Button variant="hero" size="sm">
-              Get Started
-            </Button>
-          </Link>
+          <TryDemoButton variant="hero" size="sm" />
         </div>
       </div>
     </nav>

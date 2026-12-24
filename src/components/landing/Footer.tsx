@@ -32,11 +32,11 @@ const Footer = () => {
           </div>
 
           <div>
-            <h4 className="font-display font-semibold text-foreground mb-4">Legal</h4>
+            <h4 className="font-display font-semibold text-foreground mb-4">Source</h4>
             <ul className="space-y-2">
-              <li><a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Privacy Policy</a></li>
-              <li><a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Terms of Service</a></li>
-              <li><a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Cookie Policy</a></li>
+              <li><a href="https://github.com/Dami99-b/ApexScore" target="_blank" rel="noopener noreferrer" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Web app on GitHub</a></li>
+              <li><a href="https://github.com/Dami99-b/apexscore-backend" target="_blank" rel="noopener noreferrer" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Scoring API on GitHub</a></li>
+              <li><a href="https://apexscore.onrender.com/docs" target="_blank" rel="noopener noreferrer" className="text-sm text-muted-foreground hover:text-foreground transition-colors">API docs</a></li>
             </ul>
           </div>
         </div>
@@ -45,10 +45,7 @@ const Footer = () => {
           <p className="text-sm text-muted-foreground">
             © {new Date().getFullYear()} ApexScore. All rights reserved.
           </p>
-          <div className="flex items-center gap-4">
-            <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-            <span className="text-sm text-muted-foreground">All systems operational</span>
-          </div>
+          <p className="text-sm text-muted-foreground">Prototype. Every applicant is made up.</p>
         </div>
       </div>
     </footer>

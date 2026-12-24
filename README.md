@@ -1,6 +1,8 @@
 # ApexScore
 
-A credit risk assessment platform built for financial institutions. ApexScore combines behavioral analytics, traditional financial data, and intelligent recommendations to evaluate loan applicants in real-time.
+A credit risk assessment prototype for lenders. ApexScore combines behavioral signals, traditional financial data and loan recommendations to evaluate applicants in real time.
+
+**Live app: [apexscore.vercel.app](https://apexscore.vercel.app)**. Choose **Try the demo**; no account is needed. Every applicant is synthetic, so no real person's financial data is used.
 
 ![ApexScore](https://img.shields.io/badge/Status-Prototype-blue) ![React](https://img.shields.io/badge/React-18.3-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-teal)
 
@@ -10,7 +12,7 @@ A credit risk assessment platform built for financial institutions. ApexScore co
 
 ApexScore addresses a core challenge in lending: how do you accurately assess creditworthiness when traditional credit bureau data is incomplete or unavailable? The platform ingests multiple data signals—device fingerprints, SIM registration status, geolocation patterns, network metadata, and loan repayment history—then synthesizes them into a single, actionable risk score.
 
-Financial analysts search applicants by email, receive instant risk profiles, and can export detailed PDF reports for compliance and record-keeping.
+Analysts search applicants by email, see the risk profile, and can export it as a PDF report.
 
 ---
 
@@ -38,8 +40,8 @@ Financial analysts search applicants by email, receive instant risk profiles, an
 │  • Authentication        │    │  • Applicant Data Generation     │
 │  • User Profiles         │    │  • BSI Score Calculation         │
 │  • Search History        │    │  • Recommendation Engine         │
-│  • Edge Functions        │    │  • Credit Report Simulation      │
-│  • Row-Level Security    │    │  • Financial Profile Analysis    │
+│  • Row-Level Security    │    │  • Credit Report Simulation      │
+│                          │    │  • Financial Profile Analysis    │
 │                          │    │                                  │
 └──────────────────────────┘    └──────────────────────────────────┘
 ```
@@ -83,16 +85,19 @@ Each applicant receives an intelligent lending recommendation:
 - Repayment period suggestions
 - Detailed reasoning and conditions
 
+### Demo Mode
+- Opens the whole app without an account
+- Keeps the history and profile in the browser, and clears them on exit
+- Takes over when the login server can't be reached, so the live link always works
+
 ### Search History
-- Persistent search history per user (stored in database)
+- Stored in the database for accounts, or in the browser for the demo
 - Quick access to previous applicant lookups
-- Delete individual records or clear all history
 
 ### PDF Export
 - Export individual applicant reports
 - Batch export multiple applicants
-- Professional formatting with risk indicators
-- Timestamped for compliance
+- Risk indicators, loan history and recommendation in each report
 
 ### Admin Settings
 - Configurable risk rules and thresholds
@@ -104,9 +109,8 @@ Each applicant receives an intelligent lending recommendation:
 
 ### Chat Interface
 - Email-based applicant search via chat
-- Persistent message history
-- Full-screen dialog on all device sizes
-- Clear conversation option
+- One-tap sample applicants for low, medium and high risk
+- Retries and says so while the scoring server wakes up (it sleeps when idle)
 
 ---
 
@@ -132,8 +136,7 @@ Each applicant receives an intelligent lending recommendation:
 |-----------|---------|
 | PostgreSQL | User profiles, search history |
 | Row-Level Security | Data isolation per user |
-| Edge Functions | Password recovery, extensibility |
-| Authentication | Email/password + Google OAuth |
+| Authentication | Email/password with email reset, and Google OAuth |
 
 ### Risk Engine (FastAPI)
 | Endpoint | Purpose |
@@ -169,8 +172,8 @@ Stores user information after signup:
 - department: TEXT
 - position: TEXT
 - avatar_url: TEXT
-- security_question: TEXT
-- security_answer: TEXT
+- security_question: TEXT (unused)
+- security_answer: TEXT (unused)
 ```
 
 ### search_history
@@ -196,19 +199,22 @@ Both tables have RLS policies ensuring users can only access their own records.
 src/
 ├── assets/              # Static images (logo, hero background)
 ├── components/
-│   ├── dashboard/       # ApplicantDetail, ScoreExplanation
+│   ├── dashboard/       # ApplicantDetail, ScoreExplanation, chat parts
+│   ├── demo/            # Demo button and notice
 │   ├── landing/         # Hero, Features, HowItWorks, CTA, Footer
 │   └── ui/              # shadcn components
 ├── hooks/
-│   ├── useAuth.tsx      # Authentication context
-│   ├── useChatMessages.tsx  # Chat persistence
+│   ├── useAuth.tsx      # Accounts and demo mode
+│   ├── useAuthStatus.ts # Is the login server up, and is Google on?
+│   ├── useApplicantChat.ts  # Search chat shared by Home and Dashboard
 │   ├── useSearchHistory.tsx # Search history CRUD
 │   └── use-mobile.tsx   # Responsive breakpoints
 ├── integrations/
 │   └── supabase/        # Database client + types
 ├── lib/
-│   ├── api.ts           # FastAPI client + types
-│   ├── financialInstitutions.ts  # Global bank database
+│   ├── api.ts           # FastAPI client (timeouts, retries) + types
+│   ├── authStatus.ts    # Login server check
+│   ├── guest.ts         # Demo data kept in the browser
 │   ├── openBanking.ts   # Open Banking utilities
 │   ├── pdfExport.ts     # PDF generation
 │   ├── riskCalculator.ts # Score breakdown algorithms
@@ -225,16 +231,15 @@ src/
 └── index.css            # Tailwind + custom design tokens
 
 supabase/
-├── config.toml          # Database configuration
-└── functions/
-    └── security-password-recovery/  # Password reset edge function
+├── config.toml          # Project reference
+└── migrations/          # Tables, access rules and the new-account trigger
 ```
 
 ---
 
 ## Design System
 
-ApexScore uses a custom fintech-inspired theme with teal/cyan accents:
+ApexScore uses a custom fintech theme with teal/cyan accents:
 
 ### Colors (HSL)
 - **Primary**: `173 80% 35%` (teal)
@@ -253,7 +258,7 @@ ApexScore uses a custom fintech-inspired theme with teal/cyan accents:
 - `.glow-effect` – Animated border glow on hover
 - `.shimmer` – Loading skeleton animation
 
-Dark mode is fully supported with automatic system detection.
+Light is the default. The theme switch on the home page is remembered in the browser.
 
 ---
 
@@ -261,8 +266,8 @@ Dark mode is fully supported with automatic system detection.
 
 ```bash
 # Clone the repository
-git clone <repo-url>
-cd apexscore
+git clone https://github.com/Dami99-b/ApexScore.git
+cd ApexScore
 
 # Install dependencies
 npm install
@@ -275,10 +280,23 @@ The app runs at `http://localhost:8080`.
 
 ### Environment Variables
 
-Required environment variables:
-- `VITE_SUPABASE_URL` – Database connection URL
-- `VITE_SUPABASE_PUBLISHABLE_KEY` – Public API key
-- `VITE_SUPABASE_PROJECT_ID` – Project identifier
+- `VITE_SUPABASE_URL`: Supabase project URL
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: public API key
+- `VITE_SUPABASE_PROJECT_ID`: project identifier
+- `VITE_API_URL` (optional): scoring API, `https://apexscore.onrender.com` by default
+
+[docs/ACCOUNTS.md](docs/ACCOUNTS.md) explains how to set up accounts and Google sign-in.
+
+### Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+GitHub Actions runs all four on every push.
 
 ---
 
@@ -287,18 +305,18 @@ Required environment variables:
 | Path | Description | Auth Required |
 |------|-------------|---------------|
 | `/` | Landing page with features and CTA | No |
-| `/auth` | Login and signup forms | No |
+| `/auth` | Sign in, sign up and password reset | No |
 | `/auth/callback` | OAuth redirect handler | No |
-| `/home` | Logged-in home with quick actions | Yes |
-| `/dashboard` | Search applicants, view history | Yes |
-| `/profile` | Edit user settings | Yes |
-| `/admin` | Configure risk rules and forms | Yes |
+| `/home` | Logged-in home with quick actions | Account or demo |
+| `/dashboard` | Search applicants, view history | Account or demo |
+| `/profile` | Edit user settings | Account or demo |
+| `/admin` | Configure risk rules and forms | Account or demo |
 
 ---
 
 ## FastAPI Backend Details
 
-The backend generates realistic synthetic data for demonstration. Key algorithms:
+The backend generates realistic synthetic data for demonstration. The same email always gives the same applicant. Code and tests: [apexscore-backend](https://github.com/Dami99-b/apexscore-backend). Key algorithms:
 
 ### ApexScore Calculation
 ```
@@ -332,12 +350,11 @@ Each country has localized data:
 
 ## Authentication
 
-ApexScore supports two authentication methods:
+1. **Email/password**: sign-up collects the analyst's institution, department and position. Forgotten passwords are reset through a link sent by email.
+2. **Google OAuth**: one-click sign-in, and the profile is created automatically.
+3. **Demo**: no account. Nothing leaves the browser except the applicant searches.
 
-1. **Email/Password** – Standard signup with institutional details (work email, department, position)
-2. **Google OAuth** – One-click sign-in with automatic profile creation
-
-Security questions are implemented as an account recovery mechanism for email-based accounts.
+The sign-in page asks the login server what is available, so it only shows methods that work.
 
 ---
 

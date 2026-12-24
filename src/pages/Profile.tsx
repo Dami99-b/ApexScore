@@ -19,6 +19,17 @@ import {
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
 import { useAuth } from "@/hooks/useAuth";
+import DemoNotice from "@/components/demo/DemoNotice";
+
+const PHOTO_KEY = "apexscore_profile_photo";
+
+const readSavedPhoto = (): string | null => {
+  try {
+    return localStorage.getItem(PHOTO_KEY);
+  } catch {
+    return null;
+  }
+};
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -26,7 +37,7 @@ const Profile = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(readSavedPhoto);
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -73,8 +84,12 @@ const Profile = () => {
       reader.onloadend = () => {
         const base64 = reader.result as string;
         setProfilePhoto(base64);
-        localStorage.setItem("apexscore_profile_photo", base64);
-        toast.success("Profile photo updated!");
+        try {
+          localStorage.setItem(PHOTO_KEY, base64);
+          toast.success("Profile photo updated!");
+        } catch {
+          toast.error("This photo is too large to save. It will be gone when you reload.");
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -148,6 +163,7 @@ const Profile = () => {
         </header>
 
         <main className="container mx-auto px-4 py-8 max-w-2xl">
+          <DemoNotice className="mb-6" />
           <div className="glass-card p-6 sm:p-8">
             {/* Avatar section */}
             <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 mb-8 pb-8 border-b border-border">

@@ -1,5 +1,54 @@
 // ApexScore API Service
-const API_BASE = "https://apexscore.onrender.com";
+const API_BASE = import.meta.env.VITE_API_URL || "https://apexscore.onrender.com";
+
+// The scoring server sleeps when nobody uses it and can take up to a minute to wake up.
+const TIMEOUT_MS = 75_000;
+const RETRY_DELAYS_MS = [2_000, 5_000];
+const SERVER_DOWN = "The scoring server didn't respond. Try again in a minute.";
+
+export class ApiError extends Error {
+  status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const request = async <T>(path: string): Promise<T> => {
+  for (let attempt = 0; ; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+    try {
+      const response = await fetch(`${API_BASE}${path}`, { signal: controller.signal });
+      if (response.ok) {
+        return await response.json();
+      }
+      if (response.status < 500) {
+        // The request itself was refused, so trying again would not help.
+        const body = await response.json().catch(() => null);
+        const reason = typeof body?.detail === "string" ? body.detail : "That request wasn't accepted.";
+        throw new ApiError(reason, response.status);
+      }
+      if (attempt >= RETRY_DELAYS_MS.length) {
+        throw new ApiError(SERVER_DOWN, response.status);
+      }
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (controller.signal.aborted || attempt >= RETRY_DELAYS_MS.length) {
+        throw new ApiError(SERVER_DOWN);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+
+    await wait(RETRY_DELAYS_MS[attempt]);
+  }
+};
 
 export interface ApplicantName {
   first: string;
@@ -108,132 +157,33 @@ export interface Applicant {
 }
 
 export const api = {
-  async searchByEmail(email: string): Promise<Applicant> {
-    const response = await fetch(`${API_BASE}/api/search?email=${encodeURIComponent(email)}`);
-    if (!response.ok) {
-      throw new Error("Failed to search applicant");
-    }
-    return response.json();
+  searchByEmail(email: string): Promise<Applicant> {
+    return request(`/api/search?email=${encodeURIComponent(email)}`);
   },
 
   async getApplicant(id: string): Promise<Applicant | null> {
-    const response = await fetch(`${API_BASE}/api/applicant/${id}`);
-    if (!response.ok) {
-      return null;
+    try {
+      return await request<Applicant>(`/api/applicant/${encodeURIComponent(id)}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
     }
-    return response.json();
   },
 
-  async listApplicants(limit: number = 50): Promise<{ applicants: Applicant[] }> {
-    const response = await fetch(`${API_BASE}/api/applicants?limit=${limit}`);
-    if (!response.ok) {
-      throw new Error("Failed to list applicants");
-    }
-    return response.json();
+  listApplicants(limit: number = 50): Promise<{ applicants: Applicant[] }> {
+    return request(`/api/applicants?limit=${limit}`);
   },
 
-  async getStats(): Promise<{
+  getStats(): Promise<{
     total_applicants: number;
     active_defaults: number;
     high_risk_percentage: string;
   }> {
-    const response = await fetch(`${API_BASE}/api/stats`);
-    if (!response.ok) {
-      throw new Error("Failed to get stats");
-    }
-    return response.json();
-  },
-};
-
-// User session management (using localStorage for persistence)
-export interface User {
-  email: string;
-  name: string;
-  picture?: string;
-  firstName?: string;
-  lastName?: string;
-  workEmail?: string;
-  department?: string;
-  institution?: string;
-  position?: string;
-}
-
-const STORAGE_KEYS = {
-  USER: "apexscore_user",
-  HISTORY: "apexscore_history",
-} as const;
-
-// Renamed to avoid conflict with browser's sessionStorage
-export const authStore = {
-  getUser(): User | null {
-    try {
-      const user = window.localStorage.getItem(STORAGE_KEYS.USER);
-      return user ? JSON.parse(user) : null;
-    } catch {
-      return null;
-    }
+    return request("/api/stats");
   },
 
-  setUser(user: User): void {
-    try {
-      window.localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-    } catch (e) {
-      console.error("Failed to save user:", e);
-    }
+  /** Start waking the server early, so the first search is quick. */
+  wake(): void {
+    fetch(`${API_BASE}/`).catch(() => undefined);
   },
-
-  clearUser(): void {
-    try {
-      window.localStorage.removeItem(STORAGE_KEYS.USER);
-    } catch (e) {
-      console.error("Failed to clear user:", e);
-    }
-  },
-
-  isAuthenticated(): boolean {
-    return this.getUser() !== null;
-  },
-};
-
-export const historyStore = {
-  getSearchHistory(): Applicant[] {
-    try {
-      const history = window.localStorage.getItem(STORAGE_KEYS.HISTORY);
-      return history ? JSON.parse(history) : [];
-    } catch {
-      return [];
-    }
-  },
-
-  addToSearchHistory(applicant: Applicant): void {
-    try {
-      const history = this.getSearchHistory();
-      // Remove duplicate if exists
-      const filtered = history.filter(a => a.email !== applicant.email);
-      // Add to beginning
-      filtered.unshift(applicant);
-      // Keep only last 100
-      window.localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(filtered.slice(0, 100)));
-    } catch (e) {
-      console.error("Failed to save history:", e);
-    }
-  },
-
-  clearSearchHistory(): void {
-    try {
-      window.localStorage.removeItem(STORAGE_KEYS.HISTORY);
-    } catch (e) {
-      console.error("Failed to clear history:", e);
-    }
-  },
-};
-
-// Keep for backwards compatibility but prefer authStore/historyStore
-export const sessionStorage = {
-  getUser: () => authStore.getUser(),
-  setUser: (user: User) => authStore.setUser(user),
-  clearUser: () => authStore.clearUser(),
-  getSearchHistory: () => historyStore.getSearchHistory(),
-  addToSearchHistory: (applicant: Applicant) => historyStore.addToSearchHistory(applicant),
-  clearSearchHistory: () => historyStore.clearSearchHistory(),
 };

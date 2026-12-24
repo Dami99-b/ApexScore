@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Shield, Zap, Lock } from "lucide-react";
+import { ArrowRight, Shield, Zap, FlaskConical } from "lucide-react";
+import TryDemoButton from "@/components/demo/TryDemoButton";
 import heroBg from "@/assets/hero-bg.jpg";
 
 const Hero = () => {
@@ -48,12 +48,10 @@ const Hero = () => {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16 animate-fade-in-up delay-200">
-            <Link to="/auth?mode=signup">
-              <Button variant="hero" size="xl" className="w-full sm:w-auto">
-                Start Free Trial
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </Link>
+            <TryDemoButton variant="hero" size="xl" className="w-full sm:w-auto">
+              Try the demo
+              <ArrowRight className="w-5 h-5" />
+            </TryDemoButton>
             <a href="#how-it-works">
               <Button variant="outline-glow" size="xl" className="w-full sm:w-auto">
                 See How It Works
@@ -65,15 +63,15 @@ const Hero = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-3xl mx-auto animate-fade-in-up delay-300">
             <div className="flex items-center justify-center gap-3 glass-card p-4">
               <Shield className="w-6 h-6 text-primary" />
-              <span className="text-sm text-foreground">Bank-Level Security</span>
+              <span className="text-sm text-foreground">Private Search History</span>
             </div>
             <div className="flex items-center justify-center gap-3 glass-card p-4">
               <Zap className="w-6 h-6 text-primary" />
               <span className="text-sm text-foreground">Real-Time Analysis</span>
             </div>
             <div className="flex items-center justify-center gap-3 glass-card p-4">
-              <Lock className="w-6 h-6 text-primary" />
-              <span className="text-sm text-foreground">GDPR Compliant</span>
+              <FlaskConical className="w-6 h-6 text-primary" />
+              <span className="text-sm text-foreground">Synthetic Data Only</span>
             </div>
           </div>
         </div>

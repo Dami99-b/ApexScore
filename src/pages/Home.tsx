@@ -29,26 +29,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { api, Applicant } from "@/lib/api";
+import { Applicant } from "@/lib/api";
 import ApplicantDetail from "@/components/dashboard/ApplicantDetail";
+import { ChatEnd, SampleApplicants, SearchProgress } from "@/components/dashboard/ChatExtras";
+import DemoNotice from "@/components/demo/DemoNotice";
 import { useAuth } from "@/hooks/useAuth";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
+import { useApplicantChat } from "@/hooks/useApplicantChat";
 
 
 const Home = () => {
   const navigate = useNavigate();
-  const { user, profile, isLoading: authLoading, signOut } = useAuth();
+  const { user, profile, isGuest, isLoading: authLoading, signOut } = useAuth();
   const { addToHistory } = useSearchHistory();
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [chatMessages, setChatMessages] = useState<{ role: string; content: string; applicant?: Applicant; timestamp: Date }[]>([
-    { 
-      role: "assistant", 
-      content: "Hello! I'm your ApexScore AI assistant. Enter an email address to analyze a loan applicant's risk profile.",
-      timestamp: new Date()
-    },
-  ]);
+  const { messages, isLoading, isSlow, send } = useApplicantChat(
+    "Hello! I'm your ApexScore AI assistant. Enter an email address to analyze a loan applicant's risk profile.",
+    addToHistory
+  );
   const [inputMessage, setInputMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -75,74 +74,15 @@ const Home = () => {
     }
   }, [isDark]);
 
-  // Extract email from any input text
-  const extractEmail = (text: string): string | null => {
-    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-    const match = text.match(emailRegex);
-    return match ? match[0].toLowerCase() : null;
-  };
-
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim() || isLoading) return;
-
-    const userMessage = inputMessage.trim();
-    setChatMessages(prev => [...prev, { role: "user", content: userMessage, timestamp: new Date() }]);
+  const handleSendMessage = () => {
+    if (isLoading) return;
+    send(inputMessage);
     setInputMessage("");
-    setIsLoading(true);
-
-    const email = extractEmail(userMessage);
-    
-    if (email) {
-      try {
-        const applicant = await api.searchByEmail(email);
-        
-        addToHistory(applicant);
-
-        const response = `Risk Assessment Complete for ${applicant.name.full}
-
-Overall Risk Score: ${applicant.apex_score}/100 (${applicant.risk_level} Risk)
-Location: ${applicant.location.city}, ${applicant.location.country}
-IP Match: ${applicant.network.ip_matches_declared_address ? "Matches declared location" : "Location mismatch detected"}
-VPN Status: ${applicant.device_fingerprint.vpn_detected ? "VPN Detected" : "No VPN"}
-SIM Registration: ${applicant.sim_registration === "VERIFIED" ? "Verified" : "Unverified"}
-Previous Loans: ${applicant.tfd.loan_history.length} loans on record
-Outstanding Debt: ${applicant.tfd.currency_symbol}${applicant.tfd.outstanding_debt.toLocaleString()}
-
-Decision: ${applicant.action_recommendation.decision}
-
-Click "View Details" to see the full profile.`;
-
-        setChatMessages(prev => [...prev, { 
-          role: "assistant", 
-          content: response,
-          applicant,
-          timestamp: new Date()
-        }]);
-      } catch (error) {
-        console.error("Search error:", error);
-        setChatMessages(prev => [...prev, { 
-          role: "assistant", 
-          content: "Failed to fetch applicant data. Please try again.",
-          timestamp: new Date()
-        }]);
-      }
-      setTimeout(() => {
-        setChatMessages(prev => [...prev, { 
-          role: "assistant", 
-          content: "I can help you analyze loan applicants. Simply enter an email address to get a comprehensive risk assessment.",
-          timestamp: new Date()
-        }]);
-        setIsLoading(false);
-      }, 500);
-      return;
-    }
-    
-    setIsLoading(false);
   };
 
   const handleLogout = async () => {
     await signOut();
-    toast.info("Logged out successfully");
+    toast.info(isGuest ? "You left the demo" : "Logged out successfully");
     navigate("/");
   };
 
@@ -214,9 +154,9 @@ Click "View Details" to see the full profile.`;
                     <>
                       <div className="px-3 py-2">
                         <p className="text-sm font-medium text-foreground">
-                          {profile?.first_name} {profile?.last_name}
+                          {[profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || (isGuest ? "Demo user" : "")}
                         </p>
-                        <p className="text-xs text-muted-foreground">{user.email}</p>
+                        <p className="text-xs text-muted-foreground">{isGuest ? "No account" : user.email}</p>
                       </div>
                       <DropdownMenuSeparator />
                     </>
@@ -246,7 +186,7 @@ Click "View Details" to see the full profile.`;
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
                     <LogOut className="w-4 h-4 mr-2" />
-                    Sign Out
+                    {isGuest ? "Exit Demo" : "Sign Out"}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -272,11 +212,12 @@ Click "View Details" to see the full profile.`;
             {/* Welcome section */}
             <section className="text-center mb-12 sm:mb-16">
               <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Welcome back{profile?.first_name ? `, ${profile.first_name}` : ""}!
+                {isGuest ? "Welcome" : "Welcome back"}{profile?.first_name ? `, ${profile.first_name}` : ""}!
               </h1>
               <p className="text-muted-foreground text-base sm:text-lg max-w-2xl mx-auto">
                 Use the AI chat to search for loan applicants by email and get instant risk assessments.
               </p>
+              <DemoNotice className="mx-auto mt-6 max-w-2xl" />
             </section>
 
             {/* About ApexScore section */}
@@ -359,6 +300,7 @@ Click "View Details" to see the full profile.`;
         {/* Floating AI Chat Bubble */}
         <button
           onClick={() => setIsChatOpen(true)}
+          aria-label="Open AI chat"
           className="fixed bottom-6 right-6 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-primary to-accent shadow-glow hover:shadow-glow-lg transition-all flex items-center justify-center z-50 group"
         >
           <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7 text-primary-foreground group-hover:scale-110 transition-transform" />
@@ -378,7 +320,7 @@ Click "View Details" to see the full profile.`;
             
             {/* Chat messages */}
             <div className="flex-1 overflow-auto p-4 space-y-4">
-              {chatMessages.map((msg, idx) => (
+              {messages.map((msg, idx) => (
                 <div
                   key={idx}
                   className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
@@ -411,13 +353,15 @@ Click "View Details" to see the full profile.`;
                   </div>
                 </div>
               ))}
+              {messages.length === 1 && <SampleApplicants onPick={send} disabled={isLoading} />}
               {isLoading && (
                 <div className="flex justify-start">
-                  <div className="bg-secondary rounded-2xl px-4 py-3">
-                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                  <div className="max-w-[85%] bg-secondary rounded-2xl px-4 py-3">
+                    <SearchProgress isSlow={isSlow} />
                   </div>
                 </div>
               )}
+              <ChatEnd follow={`${messages.length}-${isLoading}-${isSlow}`} />
             </div>
 
             {/* Chat input */}
@@ -453,11 +397,11 @@ Click "View Details" to see the full profile.`;
 
         {/* Applicant Detail Modal - Full screen */}
         <Dialog open={!!selectedApplicant} onOpenChange={() => setSelectedApplicant(null)}>
-          <DialogContent className="w-full max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden p-0 sm:rounded-lg rounded-none">
+          <DialogContent className="flex w-full max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:rounded-lg rounded-none">
             <DialogHeader className="p-4 border-b border-border">
               <DialogTitle>Applicant Profile</DialogTitle>
             </DialogHeader>
-            <div className="p-4 overflow-auto">
+            <div className="min-h-0 flex-1 overflow-auto p-4">
               {selectedApplicant && <ApplicantDetail applicant={selectedApplicant} />}
             </div>
           </DialogContent>

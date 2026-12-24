@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
@@ -13,6 +13,14 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  test: {
+    environment: "jsdom",
+    env: {
+      VITE_SUPABASE_URL: "https://accounts.test",
+      VITE_SUPABASE_PUBLISHABLE_KEY: "test-key",
+      VITE_API_URL: "https://api.test",
     },
   },
 }));

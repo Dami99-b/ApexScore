@@ -42,8 +42,8 @@ const features = [
   },
   {
     icon: Download,
-    title: "Batch Export to CSV",
-    description: "Download individual or batch verification results in CSV format for your records.",
+    title: "Batch Export to PDF",
+    description: "Download one report, or several at once, as a PDF for your records.",
   },
   {
     icon: Shield,

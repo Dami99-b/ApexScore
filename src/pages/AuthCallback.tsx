@@ -1,62 +1,44 @@
 import { useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 
 const AuthCallback = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    const handleCallback = async () => {
+    let active = true;
+
+    const finish = async () => {
+      // A refused sign-in comes back as ?error=... or #error=...
+      const query = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const reason = query.get("error") ?? hash.get("error");
+      if (reason) {
+        console.error("Sign-in failed:", reason, query.get("error_description") ?? hash.get("error_description"));
+        return `/auth?signin=${reason === "access_denied" ? "cancelled" : "failed"}`;
+      }
+
       try {
-        // PKCE flow (?code=...)
-        const code = searchParams.get("code");
-        if (code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(code);
-          if (error) {
-            navigate("/auth?error=callback_failed", { replace: true });
-            return;
-          }
-        } else if (typeof window !== "undefined" && window.location.hash) {
-          // Implicit flow (#access_token=...&refresh_token=...)
-          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-          const access_token = hashParams.get("access_token");
-          const refresh_token = hashParams.get("refresh_token");
-
-          if (access_token && refresh_token) {
-            const { error } = await supabase.auth.setSession({ access_token, refresh_token });
-            if (error) {
-              navigate("/auth?error=callback_failed", { replace: true });
-              return;
-            }
-          }
-        }
-
+        // The client reads the tokens from the URL by itself. getSession waits until that is done.
         const { data, error } = await supabase.auth.getSession();
-        if (error) {
-          navigate("/auth?error=callback_failed", { replace: true });
-          return;
-        }
-
-        // Always clean the callback URL (remove ?code=... and/or #access_token=...)
-        if (typeof window !== "undefined") {
-          window.history.replaceState({}, document.title, "/auth/callback");
-        }
-
-        if (data.session) {
-          navigate("/home", { replace: true });
-        } else {
-          navigate("/auth", { replace: true });
-        }
-      } catch {
-        navigate("/auth?error=callback_failed", { replace: true });
+        if (error) console.error("Sign-in failed:", error);
+        return data.session ? "/home" : "/auth?signin=failed";
+      } catch (error) {
+        console.error("Sign-in failed:", error);
+        return "/auth?signin=failed";
       }
     };
 
-    handleCallback();
-  }, [navigate, searchParams]);
+    finish().then((path) => {
+      if (active) navigate(path, { replace: true });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
 
   return (
     <>

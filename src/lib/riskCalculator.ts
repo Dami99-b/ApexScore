@@ -250,7 +250,7 @@ export const calculateScoreBreakdown = (
   // 4. Behavioral Patterns
   const behavioralFactors: ScoreBreakdown["factors"] = [];
   const avgBsi = (applicant.bsi.location_consistency + applicant.bsi.device_stability + applicant.bsi.sim_changes) / 3;
-  let behavioralScore = Math.round((avgBsi / 100) * settings.behavioralWeight);
+  const behavioralScore = Math.round((avgBsi / 100) * settings.behavioralWeight);
 
   behavioralFactors.push({
     name: "Overall Stability",

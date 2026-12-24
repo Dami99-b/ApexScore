@@ -1,34 +1,29 @@
-import { Shield, Lock, Eye, Server, Award, CheckCircle } from "lucide-react";
+import { Shield, Lock, KeyRound, FlaskConical, CheckCircle, DatabaseZap } from "lucide-react";
 
 const securityFeatures = [
   {
+    icon: DatabaseZap,
+    title: "Row-Level Security",
+    description: "Database rules let each account read only its own profile and search history.",
+  },
+  {
+    icon: KeyRound,
+    title: "No Stored Passwords",
+    description: "Supabase Auth handles sign-in and keeps only a hash of each password.",
+  },
+  {
     icon: Lock,
-    title: "End-to-End Encryption",
-    description: "All data is encrypted in transit and at rest using AES-256.",
+    title: "Encrypted in Transit",
+    description: "The app, the database and the scoring API are reached over HTTPS only.",
   },
   {
-    icon: Shield,
-    title: "SOC 2 Type II",
-    description: "Audited security controls and compliance verification.",
-  },
-  {
-    icon: Eye,
-    title: "Privacy First",
-    description: "GDPR and CCPA compliant data handling practices.",
-  },
-  {
-    icon: Server,
-    title: "Secure Infrastructure",
-    description: "Enterprise-grade cloud security with 99.9% uptime.",
+    icon: FlaskConical,
+    title: "Synthetic Applicants",
+    description: "The scoring server makes up every applicant. No real financial records are used.",
   },
 ];
 
-const certifications = [
-  "ISO 27001 Certified",
-  "GDPR Compliant",
-  "SOC 2 Type II",
-  "PCI DSS Level 1",
-];
+const highlights = ["Works without an account", "Demo data stays in your browser", "Source code on GitHub"];
 
 const Security = () => {
   return (
@@ -40,32 +35,32 @@ const Security = () => {
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           <div>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/30 mb-6">
-              <Award className="w-4 h-4 text-success" />
-              <span className="text-sm text-success font-medium">Enterprise Security</span>
+              <Shield className="w-4 h-4 text-success" />
+              <span className="text-sm text-success font-medium">Security</span>
             </div>
 
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold mb-6">
-              Bank-Level Security for{" "}
+              How ApexScore Protects{" "}
               <span className="gradient-text">Your Data</span>
             </h2>
 
             <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
-              We understand the sensitivity of financial data. ApexScore is built from the ground up 
-              with security as a core principle, not an afterthought.
+              ApexScore is a prototype, so it holds as little as possible: your account, your
+              search history, and applicants who don't exist.
             </p>
 
             <div className="flex flex-wrap gap-3 mb-8">
-              {certifications.map((cert) => (
-                <div key={cert} className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary border border-border">
+              {highlights.map((highlight) => (
+                <div key={highlight} className="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary border border-border">
                   <CheckCircle className="w-4 h-4 text-primary" />
-                  <span className="text-sm text-foreground">{cert}</span>
+                  <span className="text-sm text-foreground">{highlight}</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            {securityFeatures.map((feature, index) => (
+            {securityFeatures.map((feature) => (
               <div
                 key={feature.title}
                 className="glass-card p-6 group hover:border-primary/50 transition-all duration-300"

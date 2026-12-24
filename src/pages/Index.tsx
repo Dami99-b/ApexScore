@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/api";
 import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
 import Features from "@/components/landing/Features";
@@ -12,13 +13,17 @@ import Footer from "@/components/landing/Footer";
 
 const Index = () => {
   const navigate = useNavigate();
-  const { user, isLoading } = useAuth();
+  const { user, isGuest, isLoading } = useAuth();
 
   useEffect(() => {
-    if (!isLoading && user) {
+    if (!isLoading && user && !isGuest) {
       navigate("/home", { replace: true });
     }
-  }, [user, isLoading, navigate]);
+  }, [user, isGuest, isLoading, navigate]);
+
+  // Wake the scoring server early, so the demo is quick to open.
+  useEffect(() => api.wake(), []);
+
   return (
     <>
       <Helmet>

@@ -20,42 +20,29 @@ import {
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { api, Applicant } from "@/lib/api";
+import { Applicant } from "@/lib/api";
 import { exportApplicantToPDF } from "@/lib/pdfExport";
 import ApplicantDetail from "@/components/dashboard/ApplicantDetail";
+import { ChatEnd, SampleApplicants, SearchProgress } from "@/components/dashboard/ChatExtras";
+import DemoNotice from "@/components/demo/DemoNotice";
 import { useAuth } from "@/hooks/useAuth";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
+import { useApplicantChat } from "@/hooks/useApplicantChat";
 import { Shield } from "lucide-react";
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { user, profile, isLoading: authLoading, signOut } = useAuth();
-  const { searchHistory, addToHistory, refreshHistory } = useSearchHistory();
+  const { user, profile, isGuest, isLoading: authLoading, signOut } = useAuth();
+  const { searchHistory, addToHistory } = useSearchHistory();
   
   const [activeTab, setActiveTab] = useState<"chat" | "history">("chat");
-  const getInitialMessage = () => {
-    const greeting = profile?.first_name 
-      ? `Welcome back, ${profile.first_name}! 👋` 
-      : "Hello!";
-    return `${greeting} I'm your ApexScore AI assistant. Enter an email address to analyze a loan applicant's risk profile.`;
-  };
-
-  const [chatMessages, setChatMessages] = useState<{ role: string; content: string; applicant?: Applicant; timestamp: Date }[]>([]);
-
-  useEffect(() => {
-    if (!authLoading) {
-      setChatMessages([
-        { 
-          role: "assistant", 
-          content: getInitialMessage(),
-          timestamp: new Date()
-        },
-      ]);
-    }
-  }, [authLoading, profile?.first_name]);
+  const greeting = profile?.first_name ? `Welcome back, ${profile.first_name}!` : "Hello!";
+  const { messages, isLoading, isSlow, send } = useApplicantChat(
+    `${greeting} I'm your ApexScore AI assistant. Enter an email address to analyze a loan applicant's risk profile.`,
+    addToHistory
+  );
   const [inputMessage, setInputMessage] = useState("");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
 
   useEffect(() => {
@@ -64,81 +51,10 @@ const Dashboard = () => {
     }
   }, [user, authLoading, navigate]);
 
-  // Extract email from any input text
-  const extractEmail = (text: string): string | null => {
-    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-    const match = text.match(emailRegex);
-    return match ? match[0].toLowerCase() : null;
-  };
-
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim() || isLoading) return;
-
-    const userMessage = inputMessage.trim();
-    setChatMessages(prev => [...prev, { role: "user", content: userMessage, timestamp: new Date() }]);
+  const handleSendMessage = () => {
+    if (isLoading) return;
+    send(inputMessage);
     setInputMessage("");
-    setIsLoading(true);
-
-    const email = extractEmail(userMessage);
-    
-    if (email) {
-      try {
-        const applicant = await api.searchByEmail(email);
-        
-        // Add to search history in database
-        addToHistory(applicant);
-
-        const response = `📊 Risk Assessment Complete for ${applicant.name.full}
-
-• Overall Risk Score: ${applicant.apex_score}/100 (${applicant.risk_level} Risk)
-• Location: ${applicant.location.city}, ${applicant.location.country}
-• IP Match: ${applicant.network.ip_matches_declared_address ? "✅ Matches declared location" : "⚠️ Location mismatch detected"}
-• VPN Status: ${applicant.device_fingerprint.vpn_detected ? "⚠️ VPN Detected" : "✅ No VPN"}
-• SIM Registration: ${applicant.sim_registration === "VERIFIED" ? "✅ Verified" : "⚠️ Unverified"}
-• Previous Loans: ${applicant.tfd.loan_history.length} loans on record
-• Outstanding Debt: ${applicant.tfd.currency_symbol}${applicant.tfd.outstanding_debt.toLocaleString()}
-
-Decision: ${applicant.action_recommendation.decision}
-
-Click "View Details" to see the full profile.`;
-
-        setChatMessages(prev => [
-          ...prev,
-          {
-            role: "assistant",
-            content: response,
-            applicant,
-            timestamp: new Date(),
-          },
-        ]);
-      } catch (error) {
-        console.error("Search error:", error);
-        setChatMessages(prev => [
-          ...prev,
-          {
-            role: "assistant",
-            content: "❌ Failed to fetch applicant data. Please try again.",
-            timestamp: new Date(),
-          },
-        ]);
-      }
-    } else {
-      setTimeout(() => {
-        setChatMessages(prev => [
-          ...prev,
-          {
-            role: "assistant",
-            content:
-              "I can help you analyze loan applicants. Enter an email address to get a risk assessment including: \n\n• Identity verification (name, phone, location)\n• IP & location analysis (declared vs actual)\n• Device fingerprint (device type, OS, VPN detection)\n• Loan history (previous loans and repayment status)\n\nEnter an email address to get started!",
-            timestamp: new Date(),
-          },
-        ]);
-        setIsLoading(false);
-      }, 500);
-      return;
-    }
-    
-    setIsLoading(false);
   };
 
   const handleSelectItem = (id: string) => {
@@ -168,8 +84,8 @@ Click "View Details" to see the full profile.`;
 
   const handleLogout = async () => {
     await signOut();
-    toast.info("Logged out successfully");
-    navigate("/auth");
+    toast.info(isGuest ? "You left the demo" : "Logged out successfully");
+    navigate(isGuest ? "/" : "/auth");
   };
 
   const getRiskColor = (level: string) => {
@@ -188,8 +104,8 @@ Click "View Details" to see the full profile.`;
         <meta name="description" content="ApexScore Dashboard - AI-powered loan risk assessment" />
       </Helmet>
 
-      <div className="min-h-screen bg-background flex">
-        <aside className="w-64 border-r border-border bg-card/50 hidden md:flex flex-col">
+      <div className="h-[100dvh] bg-background flex overflow-hidden">
+        <aside className="w-64 flex-shrink-0 overflow-y-auto border-r border-border bg-card/50 hidden md:flex flex-col">
           <div className="p-4 border-b border-border">
             <Link to="/home" className="flex items-center gap-2 group">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-glow group-hover:shadow-glow-lg transition-shadow">
@@ -235,9 +151,9 @@ Click "View Details" to see the full profile.`;
             {profile && (
               <div className="px-4 py-2 mb-2">
                 <p className="text-sm font-medium text-foreground truncate">
-                  {profile.first_name} {profile.last_name}
+                  {[profile.first_name, profile.last_name].filter(Boolean).join(" ") || (isGuest ? "Demo user" : "")}
                 </p>
-                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                <p className="text-xs text-muted-foreground truncate">{isGuest ? "No account" : user?.email}</p>
               </div>
             )}
             <Link 
@@ -259,13 +175,13 @@ Click "View Details" to see the full profile.`;
               className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all"
             >
               <LogOut className="w-5 h-5" />
-              Sign Out
+              {isGuest ? "Exit Demo" : "Sign Out"}
             </button>
           </div>
         </aside>
 
         {/* Main content */}
-        <main className="flex-1 flex flex-col">
+        <main className="flex-1 min-w-0 min-h-0 flex flex-col">
           <header className="md:hidden p-4 border-b border-border flex items-center justify-between">
             <Link to="/home" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
@@ -297,20 +213,14 @@ Click "View Details" to see the full profile.`;
           </header>
 
           {/* Content area */}
-          <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {activeTab === "chat" ? (
               /* AI Chat Interface */
-              <div className="flex-1 flex flex-col">
+              <div className="flex-1 min-h-0 flex flex-col">
                 {/* Chat messages */}
-                <div className="flex-1 overflow-auto p-4 space-y-4">
-                  {chatMessages.map((msg, idx) => {
-                    const displayText =
-                      msg.role === "assistant"
-                        ? msg.content
-                            .replace(/\*\*/g, "")
-                            .replace(/^\s*\*\s+/gm, "")
-                        : msg.content;
-
+                <div className="flex-1 min-h-0 overflow-auto p-4 space-y-4">
+                  <DemoNotice className="mx-auto max-w-4xl" />
+                  {messages.map((msg, idx) => {
                     return (
                       <div
                         key={idx}
@@ -323,7 +233,7 @@ Click "View Details" to see the full profile.`;
                               : "glass-card"
                           }`}
                         >
-                          <p className="text-sm whitespace-pre-wrap">{displayText}</p>
+                          <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                           <p
                             className={`text-xs mt-2 ${
                               msg.role === "user"
@@ -351,13 +261,15 @@ Click "View Details" to see the full profile.`;
                       </div>
                     );
                   })}
+                  {messages.length === 1 && <SampleApplicants onPick={send} disabled={isLoading} />}
                   {isLoading && (
                     <div className="flex justify-start">
-                      <div className="glass-card rounded-2xl px-4 py-3">
-                        <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                      <div className="max-w-[80%] glass-card rounded-2xl px-4 py-3">
+                        <SearchProgress isSlow={isSlow} />
                       </div>
                     </div>
                   )}
+                  <ChatEnd follow={`${messages.length}-${isLoading}-${isSlow}`} />
                 </div>
 
                 {/* Chat input */}
@@ -522,11 +434,11 @@ Click "View Details" to see the full profile.`;
 
       {/* Applicant Detail Modal - Full screen on mobile */}
       <Dialog open={!!selectedApplicant} onOpenChange={() => setSelectedApplicant(null)}>
-        <DialogContent className="w-full max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[90vh] overflow-hidden p-0 sm:rounded-lg rounded-none">
+        <DialogContent className="flex w-full max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:rounded-lg rounded-none">
           <DialogHeader className="p-4 border-b border-border">
             <DialogTitle>Applicant Profile</DialogTitle>
           </DialogHeader>
-          <div className="p-4 overflow-auto">
+          <div className="min-h-0 flex-1 overflow-auto p-4">
             {selectedApplicant && <ApplicantDetail applicant={selectedApplicant} />}
           </div>
         </DialogContent>

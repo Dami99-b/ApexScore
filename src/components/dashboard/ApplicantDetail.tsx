@@ -76,7 +76,7 @@ const ApplicantDetail = ({ applicant }: ApplicantDetailProps) => {
   const currencySymbol = applicant.tfd.currency_symbol || "₦";
 
   return (
-    <div className="space-y-4 sm:space-y-6 overflow-auto max-h-[70vh] pr-2 text-sm sm:text-base">
+    <div className="space-y-4 sm:space-y-6 text-sm sm:text-base">
       {/* Header with Score */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="flex items-center gap-3 sm:gap-4">

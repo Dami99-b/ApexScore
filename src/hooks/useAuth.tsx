@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { guestStore, guestUser } from "@/lib/guest";
 
 interface Profile {
   id: string;
@@ -15,25 +16,48 @@ interface Profile {
   avatar_url: string | null;
 }
 
+export type SignUpDetails = Partial<
+  Pick<Profile, "first_name" | "last_name" | "institution" | "department" | "position">
+>;
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
   isLoading: boolean;
-  signUp: (email: string, password: string, metadata?: { first_name?: string; last_name?: string }) => Promise<{ error: Error | null }>;
+  /** True while someone is using the demo without an account. */
+  isGuest: boolean;
+  startGuest: () => void;
+  signUp: (
+    email: string,
+    password: string,
+    details?: SignUpDetails
+  ) => Promise<{ error: Error | null; needsConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>;
   refreshProfile: () => Promise<void>;
 }
 
+// If the login server is down, stop waiting for it after this long.
+const SESSION_TIMEOUT_MS = 8_000;
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const readGuestProfile = (): Profile => ({
+  id: guestUser.id,
+  user_id: guestUser.id,
+  email: null,
+  ...guestStore.getProfile(),
+});
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isGuest, setIsGuest] = useState(() => guestStore.isActive());
+  const [guestProfile, setGuestProfile] = useState<Profile>(readGuestProfile);
 
   const fetchProfile = async (userId: string) => {
     const { data, error } = await supabase
@@ -57,12 +81,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
+    const applySession = (session: Session | null) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        // A real account replaces the demo.
+        guestStore.end();
+        setIsGuest(false);
+      }
+    };
+
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
+        applySession(session);
+
         // Defer profile fetch with setTimeout to prevent deadlock
         if (session?.user) {
           setTimeout(() => {
@@ -75,42 +108,65 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     );
 
     // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id).then(setProfile);
-      }
+    const timer = setTimeout(() => setIsLoading(false), SESSION_TIMEOUT_MS);
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        applySession(session);
+        if (session?.user) {
+          fetchProfile(session.user.id).then(setProfile);
+        }
+      })
+      .catch((error) => console.error("Could not read the session:", error))
+      .finally(() => {
+        clearTimeout(timer);
+        setIsLoading(false);
+      });
 
-      // If we arrived here via an OAuth redirect, remove tokens from the URL
-      // AFTER the session has been persisted by the client.
-      if (typeof window !== "undefined" && window.location.hash.includes("access_token=")) {
-        window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-      }
-
-      setIsLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const signUp = async (
-    email: string, 
-    password: string, 
-    metadata?: { first_name?: string; last_name?: string }
-  ) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
-    const { error } = await supabase.auth.signUp({
+  const startGuest = () => {
+    guestStore.start();
+    setGuestProfile(readGuestProfile());
+    setIsGuest(true);
+  };
+
+  const signUp = async (email: string, password: string, details: SignUpDetails = {}) => {
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: redirectUrl,
-        data: metadata
-      }
+        emailRedirectTo: `${window.location.origin}/`,
+        // The database copies these into the new profile.
+        data: details,
+      },
     });
-    
-    return { error: error as Error | null };
+
+    if (error) {
+      return { error: error as Error, needsConfirmation: false };
+    }
+
+    // With email confirmation on, an existing address comes back as a user with no identities.
+    if (data.user && data.user.identities?.length === 0) {
+      return { error: new Error("User already registered"), needsConfirmation: false };
+    }
+
+    if (data.session && data.user) {
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .upsert({ user_id: data.user.id, email, ...details }, { onConflict: "user_id" });
+      if (profileError) {
+        console.error("Error saving profile details:", profileError);
+      } else {
+        setProfile(await fetchProfile(data.user.id));
+      }
+    }
+
+    return { error: null, needsConfirmation: !data.session };
   };
 
   const signIn = async (email: string, password: string) => {
@@ -122,6 +178,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
+    if (isGuest && !user) {
+      guestStore.end();
+      setIsGuest(false);
+      return;
+    }
+
     try {
       const { error } = await supabase.auth.signOut();
       if (error) {
@@ -138,6 +200,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateProfile = async (updates: Partial<Profile>) => {
+    if (isGuest && !user) {
+      guestStore.saveProfile(updates);
+      setGuestProfile((current) => ({ ...current, ...updates }));
+      return { error: null };
+    }
+
     if (!user) return { error: new Error("Not authenticated") };
 
     // Use upsert to create profile if it doesn't exist
@@ -158,12 +226,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return { error: error as Error | null };
   };
 
+  const demo = isGuest && !user;
+
   return (
     <AuthContext.Provider value={{
-      user,
+      user: demo ? guestUser : user,
       session,
-      profile,
-      isLoading,
+      profile: demo ? guestProfile : profile,
+      isLoading: demo ? false : isLoading,
+      isGuest: demo,
+      startGuest,
       signUp,
       signIn,
       signOut,

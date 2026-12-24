@@ -1,29 +1,26 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { Applicant } from "@/lib/api";
+import { guestStore, HistoryItem } from "@/lib/guest";
 import { toast } from "sonner";
 
-export interface SearchHistoryItem {
-  id: string;
-  user_id: string;
-  applicant_email: string;
-  applicant_name: string;
-  apex_score: number;
-  risk_level: string;
-  applicant_data: Applicant;
-  searched_at: string;
-  created_at: string;
-}
+export type SearchHistoryItem = HistoryItem;
 
 export const useSearchHistory = () => {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
+  const userId = user?.id;
   const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  const fetchSearchHistory = async () => {
-    if (!user) {
+  const fetchSearchHistory = useCallback(async () => {
+    if (!userId) {
       setSearchHistory([]);
+      return;
+    }
+
+    if (isGuest) {
+      setSearchHistory(guestStore.getHistory());
       return;
     }
 
@@ -32,7 +29,7 @@ export const useSearchHistory = () => {
       const { data, error } = await supabase
         .from("search_history")
         .select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .order("searched_at", { ascending: false });
 
       if (error) {
@@ -53,11 +50,17 @@ export const useSearchHistory = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [userId, isGuest]);
 
   const addToHistory = async (applicant: Applicant) => {
-    if (!user) {
+    if (!userId) {
       console.warn("User not authenticated, cannot save to history");
+      return;
+    }
+
+    if (isGuest) {
+      guestStore.addToHistory(applicant);
+      await fetchSearchHistory();
       return;
     }
 
@@ -65,7 +68,7 @@ export const useSearchHistory = () => {
       const { error } = await supabase
         .from("search_history")
         .insert([{
-          user_id: user.id,
+          user_id: userId,
           applicant_email: applicant.email,
           applicant_name: applicant.name.full,
           apex_score: applicant.apex_score,
@@ -86,14 +89,21 @@ export const useSearchHistory = () => {
   };
 
   const deleteFromHistory = async (id: string) => {
-    if (!user) return;
+    if (!userId) return;
+
+    if (isGuest) {
+      guestStore.removeFromHistory(id);
+      await fetchSearchHistory();
+      toast.success("Item deleted");
+      return;
+    }
 
     try {
       const { error } = await supabase
         .from("search_history")
         .delete()
         .eq("id", id)
-        .eq("user_id", user.id);
+        .eq("user_id", userId);
 
       if (error) {
         console.error("Error deleting from history:", error);
@@ -109,13 +119,20 @@ export const useSearchHistory = () => {
   };
 
   const clearHistory = async () => {
-    if (!user) return;
+    if (!userId) return;
+
+    if (isGuest) {
+      guestStore.clearHistory();
+      setSearchHistory([]);
+      toast.success("History cleared");
+      return;
+    }
 
     try {
       const { error } = await supabase
         .from("search_history")
         .delete()
-        .eq("user_id", user.id);
+        .eq("user_id", userId);
 
       if (error) {
         console.error("Error clearing history:", error);
@@ -132,7 +149,7 @@ export const useSearchHistory = () => {
 
   useEffect(() => {
     fetchSearchHistory();
-  }, [user]);
+  }, [fetchSearchHistory]);
 
   return {
     searchHistory,
