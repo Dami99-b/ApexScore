@@ -240,11 +240,11 @@ export const exportApplicantToPDF = (items: SearchHistoryItem[]) => {
       });
     }
 
-    // AI Recommendation
+    // Recommendation
     checkPageBreak(40);
     yPos += 5;
     drawLine();
-    addTitle("AI Recommendation");
+    addTitle("Lending Recommendation");
     
     doc.setFontSize(11);
     doc.setFont("helvetica", "normal");

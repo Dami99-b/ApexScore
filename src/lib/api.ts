@@ -125,7 +125,7 @@ export interface BSI {
   travel_frequency: number;
 }
 
-// AI Recommendation from API
+// Recommendation from API
 export interface ActionRecommendation {
   decision: string;
   recommended_loan_amount: number;

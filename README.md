@@ -54,7 +54,7 @@ Analysts search applicants by email, see the risk profile, and can export it as 
 - Search loan applicants by email address
 - Real-time risk scoring with color-coded indicators (Low/Medium/High)
 - Full-screen responsive applicant detail view across all devices
-- Intelligent lending recommendations with reasoning
+- Lending recommendations with reasoning
 
 ### Behavioral Stability Index (BSI)
 The BSI measures non-traditional creditworthiness signals:
@@ -78,7 +78,7 @@ The BSI measures non-traditional creditworthiness signals:
 - Credit score and rating assessment
 
 ### Recommendations
-Each applicant receives an intelligent lending recommendation:
+Each applicant receives an lending recommendation:
 - Decision (Approve / Approve with Conditions / High Risk)
 - Recommended and maximum loan amounts
 - Interest rate range based on risk

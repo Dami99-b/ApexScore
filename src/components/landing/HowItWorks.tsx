@@ -10,8 +10,8 @@ const steps = [
   {
     icon: Cpu,
     step: "02",
-    title: "AI Analysis",
-    description: "Our AI cross-references multiple data sources, analyzing loan history, location data, and behavioral patterns.",
+    title: "Scoring",
+    description: "A fixed scoring formula weighs loan history, debt, location, device and SIM signals.",
   },
   {
     icon: FileCheck,
@@ -23,7 +23,7 @@ const steps = [
     icon: TrendingUp,
     step: "04",
     title: "Make Informed Decisions",
-    description: "Use the insights to approve, reject, or request additional verification with full audit trail.",
+    description: "Use the insights to approve, reject, or request additional verification with a searchable history.",
   },
 ];
 

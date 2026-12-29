@@ -422,13 +422,13 @@ const Auth = () => {
                 <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
                   <span className="text-xs font-bold text-primary">✓</span>
                 </div>
-                <span>Real-time identity verification</span>
+                <span>Identity, location and device checks</span>
               </div>
               <div className="flex items-center gap-3 text-muted-foreground">
                 <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
                   <span className="text-xs font-bold text-primary">✓</span>
                 </div>
-                <span>AI-powered risk scoring</span>
+                <span>Explainable risk scoring</span>
               </div>
               <div className="flex items-center gap-3 text-muted-foreground">
                 <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">

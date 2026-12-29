@@ -27,8 +27,8 @@ const Index = () => {
   return (
     <>
       <Helmet>
-        <title>ApexScore - AI-Powered Loan Risk Prediction System</title>
-        <meta name="description" content="Precision data verification for modern lending institutions. Secure your lending decisions with intelligent identity verification and AI-powered risk assessment." />
+        <title>ApexScore - Explainable Loan Risk Scoring</title>
+        <meta name="description" content="Precision data verification for modern lending institutions. Secure your lending decisions with identity signal checks and explainable risk scoring." />
       </Helmet>
       <div className="min-h-screen bg-background">
         <Navbar />

@@ -12,7 +12,7 @@ import {
 const features = [
   {
     icon: Search,
-    title: "Intelligent Email Search",
+    title: "Email Search",
     description: "Input a client's email to instantly retrieve their borrowing footprint across multiple lending platforms.",
   },
   {
@@ -32,8 +32,8 @@ const features = [
   },
   {
     icon: Bot,
-    title: "AI Risk Assessment",
-    description: "Our AI chat analyzes behavioral patterns and provides comprehensive default risk predictions.",
+    title: "Explainable Risk Score",
+    description: "A transparent scoring formula turns behaviour and loan history into a score, with the reasons behind it.",
   },
   {
     icon: History,
@@ -47,8 +47,8 @@ const features = [
   },
   {
     icon: Shield,
-    title: "Fraud Detection",
-    description: "Advanced algorithms detect synthetic identities and loan stacking attempts in real-time.",
+    title: "Risk Flags",
+    description: "Flags warning signs such as mismatched locations, unverified SIMs, defaults and high debt.",
   },
 ];
 

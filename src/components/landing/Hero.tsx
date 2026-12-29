@@ -31,7 +31,7 @@ const Hero = () => {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary/80 border border-border/50 backdrop-blur-sm mb-8 animate-fade-in">
             <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-            <span className="text-sm text-muted-foreground">AI-Powered Loan Risk Assessment</span>
+            <span className="text-sm text-muted-foreground">Loan Risk Assessment</span>
           </div>
 
           {/* Headline */}
@@ -42,7 +42,7 @@ const Hero = () => {
 
           {/* Subheadline */}
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 animate-fade-in-up delay-100">
-            Secure your lending decisions with intelligent identity verification, 
+            Secure your lending decisions with identity signal checks, 
             geolocation integrity checks, and comprehensive loan history analysis.
           </p>
 

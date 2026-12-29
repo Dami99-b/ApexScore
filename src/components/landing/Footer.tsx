@@ -17,7 +17,7 @@ const Footer = () => {
             </Link>
             <p className="text-muted-foreground text-sm max-w-sm">
               Precision data verification for modern lending institutions. 
-              Secure the lending landscape through intelligent data analysis.
+              Secure the lending landscape with clear, explainable scoring.
             </p>
           </div>
 

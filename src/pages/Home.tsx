@@ -44,7 +44,7 @@ const Home = () => {
   const { addToHistory } = useSearchHistory();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const { messages, isLoading, isSlow, send } = useApplicantChat(
-    "Hello! I'm your ApexScore AI assistant. Enter an email address to analyze a loan applicant's risk profile.",
+    "Hello! I'm your ApexScore assistant. Enter an email address to analyze a loan applicant's risk profile.",
     addToHistory
   );
   const [inputMessage, setInputMessage] = useState("");
@@ -87,8 +87,8 @@ const Home = () => {
   };
 
   const marqueeItems = [
-    "Real-time fraud detection",
-    "AI-powered risk scoring",
+    "Risk flags",
+    "Explainable risk scoring",
     "Identity verification",
     "Bank account analysis",
     "Device fingerprinting",
@@ -101,7 +101,7 @@ const Home = () => {
     <>
       <Helmet>
         <title>Home - ApexScore</title>
-        <meta name="description" content="ApexScore Dashboard - AI-powered loan risk assessment platform" />
+        <meta name="description" content="ApexScore Dashboard - Loan risk assessment platform" />
       </Helmet>
 
       <div className="min-h-screen bg-background relative overflow-hidden">
@@ -215,7 +215,7 @@ const Home = () => {
                 {isGuest ? "Welcome" : "Welcome back"}{profile?.first_name ? `, ${profile.first_name}` : ""}!
               </h1>
               <p className="text-muted-foreground text-base sm:text-lg max-w-2xl mx-auto">
-                Use the AI chat to search for loan applicants by email and get instant risk assessments.
+                Use the chat to search for loan applicants by email and get instant risk assessments.
               </p>
               <DemoNotice className="mx-auto mt-6 max-w-2xl" />
             </section>
@@ -227,10 +227,10 @@ const Home = () => {
                   <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
                 </div>
                 <h3 className="font-display font-semibold text-base sm:text-lg text-foreground mb-2">
-                  AI-Powered Risk Assessment
+                  Explainable Risk Scoring
                 </h3>
                 <p className="text-muted-foreground text-xs sm:text-sm">
-                  Our advanced AI analyzes multiple data points to provide accurate risk scores for loan applicants.
+                  A scoring formula combines several data points into one risk score, with the reasons behind it.
                 </p>
               </div>
 
@@ -242,7 +242,7 @@ const Home = () => {
                   Identity Verification
                 </h3>
                 <p className="text-muted-foreground text-xs sm:text-sm">
-                  Verify applicant identities through multiple sources including IP analysis and device fingerprinting.
+                  Check identity signals, including IP region and device details.
                 </p>
               </div>
 
@@ -269,7 +269,7 @@ const Home = () => {
                   <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-3 sm:mb-4">
                     <span className="font-display font-bold text-primary text-lg sm:text-xl">1</span>
                   </div>
-                  <h4 className="font-semibold text-foreground mb-2 text-sm sm:text-base">Open AI Chat</h4>
+                  <h4 className="font-semibold text-foreground mb-2 text-sm sm:text-base">Open the chat</h4>
                   <p className="text-xs sm:text-sm text-muted-foreground">
                     Click the floating chat bubble in the bottom right corner
                   </p>
@@ -297,10 +297,10 @@ const Home = () => {
           </div>
         </main>
 
-        {/* Floating AI Chat Bubble */}
+        {/* Floating chat bubble */}
         <button
           onClick={() => setIsChatOpen(true)}
-          aria-label="Open AI chat"
+          aria-label="Open chat"
           className="fixed bottom-6 right-6 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-primary to-accent shadow-glow hover:shadow-glow-lg transition-all flex items-center justify-center z-50 group"
         >
           <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7 text-primary-foreground group-hover:scale-110 transition-transform" />
@@ -314,7 +314,7 @@ const Home = () => {
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
                   <Shield className="w-4 h-4 text-primary-foreground" />
                 </div>
-                ApexScore AI
+                ApexScore
               </DialogTitle>
             </DialogHeader>
             

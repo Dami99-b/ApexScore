@@ -38,7 +38,7 @@ const Dashboard = () => {
   const [activeTab, setActiveTab] = useState<"chat" | "history">("chat");
   const greeting = profile?.first_name ? `Welcome back, ${profile.first_name}!` : "Hello!";
   const { messages, isLoading, isSlow, send } = useApplicantChat(
-    `${greeting} I'm your ApexScore AI assistant. Enter an email address to analyze a loan applicant's risk profile.`,
+    `${greeting} I'm your ApexScore assistant. Enter an email address to analyze a loan applicant's risk profile.`,
     addToHistory
   );
   const [inputMessage, setInputMessage] = useState("");
@@ -101,7 +101,7 @@ const Dashboard = () => {
     <>
       <Helmet>
         <title>Dashboard - ApexScore</title>
-        <meta name="description" content="ApexScore Dashboard - AI-powered loan risk assessment" />
+        <meta name="description" content="ApexScore Dashboard - Loan risk assessment" />
       </Helmet>
 
       <div className="h-[100dvh] bg-background flex overflow-hidden">
@@ -127,7 +127,7 @@ const Dashboard = () => {
               }`}
             >
               <Bot className="w-5 h-5" />
-              AI Chat
+              Chat
             </button>
             <button
               onClick={() => setActiveTab("history")}
@@ -215,7 +215,7 @@ const Dashboard = () => {
           {/* Content area */}
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             {activeTab === "chat" ? (
-              /* AI Chat Interface */
+              /* Chat interface */
               <div className="flex-1 min-h-0 flex flex-col">
                 {/* Chat messages */}
                 <div className="flex-1 min-h-0 overflow-auto p-4 space-y-4">
@@ -326,14 +326,14 @@ const Dashboard = () => {
                       <History className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                       <h3 className="font-semibold text-foreground mb-2">No search history yet</h3>
                       <p className="text-muted-foreground text-sm">
-                        Search for applicants using the AI Chat to build your history.
+                        Search for applicants using the chat to build your history.
                       </p>
                       <Button 
                         variant="outline" 
                         className="mt-4"
                         onClick={() => setActiveTab("chat")}
                       >
-                        Go to AI Chat
+                        Go to chat
                       </Button>
                     </div>
                   ) : (

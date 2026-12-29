@@ -100,13 +100,13 @@ const ApplicantDetail = ({ applicant }: ApplicantDetailProps) => {
         </div>
       </div>
 
-      {/* AI Recommendation from API */}
+      {/* Recommendation from API */}
       <div className={`glass-card p-4 border-2 ${getDecisionColor(applicant.action_recommendation.decision)}`}>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             {getDecisionIcon(applicant.action_recommendation.decision)}
             <div>
-              <p className="font-semibold text-foreground">AI Lending Recommendation</p>
+              <p className="font-semibold text-foreground">Lending Recommendation</p>
               <p className={`text-lg font-bold ${getDecisionColor(applicant.action_recommendation.decision).split(' ')[0]}`}>
                 {applicant.action_recommendation.decision}
               </p>
